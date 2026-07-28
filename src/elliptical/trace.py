@@ -6,6 +6,7 @@ definitions to trace the ellipses on an image
 follow_contour
 make_ellipse
 map_ellipses
+map_ellipses_image
 
 
 """
@@ -143,9 +144,40 @@ def make_ellipse_parametric(xcontours,ycontours):
     return a,b,np.real(phi),np.real(xcenter),np.real(ycenter)
 
 
+def map_ellipses_image(Z, minZ=None, maxZ=None, numZ=16, CENTERTOL=None,
+                       PHITOL=7., ETOL=0.5, optimal=False, verbose=0,
+                       method='pachange'):
+    """Map ellipses using centered pixel coordinates for a 2D image.
+
+    The generated x coordinates increase across columns and y coordinates
+    increase across rows. Both axes are centered on zero. By default, ellipse
+    centers may deviate by up to five percent of the shorter image dimension.
+
+    All contour and fitting arguments are passed through to :func:`map_ellipses`.
+    """
+    Z = np.asarray(Z)
+    if Z.ndim != 2:
+        raise ValueError("Z must be a 2D image")
+    if min(Z.shape) < 2:
+        raise ValueError("Z must have at least two pixels along each axis")
+
+    y, x = np.indices(Z.shape, dtype=float)
+    x -= (Z.shape[1] - 1.) / 2.
+    y -= (Z.shape[0] - 1.) / 2.
+
+    if CENTERTOL is None:
+        CENTERTOL = 0.05 * min(Z.shape)
+
+    return map_ellipses(
+        x, y, Z, minZ=minZ, maxZ=maxZ, numZ=numZ, CENTERTOL=CENTERTOL,
+        PHITOL=PHITOL, ETOL=ETOL, optimal=optimal, verbose=verbose,
+        method=method,
+    )
 
 
-def map_ellipses(X,Y,Z,minZ,maxZ,numZ=16,CENTERTOL=1.,PHITOL=7.,ETOL=0.5,optimal=False,verbose=0,method='pachange'):
+
+
+def map_ellipses(X,Y,Z,minZ=None,maxZ=None,numZ=16,CENTERTOL=1.,PHITOL=7.,ETOL=0.5,optimal=False,verbose=0,method='pachange'):
     """
     create a map of ellipses from an image
 
@@ -154,8 +186,10 @@ def map_ellipses(X,Y,Z,minZ,maxZ,numZ=16,CENTERTOL=1.,PHITOL=7.,ETOL=0.5,optimal
     X          : (2d array) array of X values for image
     Y          : (2d array) array of Y values for image
     Z          : (2d array) surface density values at (X,Y)
-    minZ       : (float)    minimum contour level to try drawing
-    maxZ       : (float)    maximum contour level to try drawing
+    minZ       : (float)    minimum contour level to try drawing. If None,
+                            use the median of the finite image values.
+    maxZ       : (float)    maximum contour level to try drawing. If None,
+                            use the 99.5th percentile of finite image values.
     numZ       : (int)      number of ellipses to try and draw
     CENTERTOL  : (float)    tolerance distance an ellipse may range from the centre
     PHITOL     : (float)    tolerance (radian) angle for defining ellipses (used if bar is pre-aligned)
@@ -171,6 +205,22 @@ def map_ellipses(X,Y,Z,minZ,maxZ,numZ=16,CENTERTOL=1.,PHITOL=7.,ETOL=0.5,optimal
       if !optimal, returns a two-level dictionary with all drawn ellipses.
 
     """
+
+    finite_values = np.asarray(Z)[np.isfinite(Z)]
+    if finite_values.size == 0:
+        raise ValueError("Z must contain at least one finite value")
+
+    if minZ is None:
+        minZ = np.percentile(finite_values, 50.)
+    if maxZ is None:
+        maxZ = np.percentile(finite_values, 99.5)
+
+    minZ = float(minZ)
+    maxZ = float(maxZ)
+    if not np.isfinite(minZ) or not np.isfinite(maxZ):
+        raise ValueError("minZ and maxZ must be finite")
+    if minZ >= maxZ:
+        raise ValueError("minZ must be less than maxZ")
 
     # allocate a storage location
     M = dict()
@@ -196,10 +246,10 @@ def map_ellipses(X,Y,Z,minZ,maxZ,numZ=16,CENTERTOL=1.,PHITOL=7.,ETOL=0.5,optimal
             XCON,YCON = follow_contour(X,Y,Z,cval,verbose=verbose)
 
             # make the ellipse from the countour
-            #a,b,phi,xcenter,ycenter = make_ellipse_conic(XCON,YCON)
+            a,b,phi,xcenter,ycenter = make_ellipse_conic(XCON,YCON)
 
             # contours come out in reverse order
-            a,b,phi,xcenter,ycenter = make_ellipse_conic(YCON,XCON)
+            #a,b,phi,xcenter,ycenter = make_ellipse_conic(YCON,XCON)
 
             # if a good ellipse, save values
             if ((np.sqrt(xcenter*xcenter + ycenter*ycenter) < CENTERTOL) & (phi < PHITOL)):
