@@ -5,7 +5,7 @@ import pytest
 
 from elliptical.ellipse import inside_ellipse
 from elliptical.measure import measureEllipse
-from elliptical.trace import map_ellipses
+from elliptical.trace import map_ellipses, map_ellipses_image
 
 
 @pytest.fixture(scope="module")
@@ -44,6 +44,55 @@ def test_map_ellipses_fits_valid_contours(ellipse_map):
         assert np.all(np.isfinite(ellipse["y"]))
         assert ellipse["a"] >= ellipse["b"] > 0
         assert ellipse["e"] == pytest.approx(1.0 - ellipse["b"] / ellipse["a"])
+
+
+def test_map_ellipses_infers_contour_levels(galaxy_image):
+    x, y, density = galaxy_image
+    ellipse_map = map_ellipses(x, y, density)
+    levels = np.array([ellipse["l"] for ellipse in ellipse_map.values()])
+
+    assert len(ellipse_map) > 0
+    assert levels.min() >= np.percentile(density, 50.)
+    assert levels.max() <= np.percentile(density, 99.5)
+
+
+def test_map_ellipses_allows_one_inferred_bound(galaxy_image):
+    x, y, density = galaxy_image
+    ellipse_map = map_ellipses(x, y, density, maxZ=-4.0)
+
+    assert len(ellipse_map) > 0
+    assert max(ellipse["l"] for ellipse in ellipse_map.values()) <= -4.0
+
+
+def test_map_ellipses_image_builds_centered_pixel_coordinates(galaxy_image):
+    _, _, density = galaxy_image
+    ellipse_map = map_ellipses_image(density)
+
+    assert len(ellipse_map) > 0
+    assert all(abs(ellipse["xc"]) < 0.05 * density.shape[1]
+               for ellipse in ellipse_map.values())
+    assert all(abs(ellipse["yc"]) < 0.05 * density.shape[0]
+               for ellipse in ellipse_map.values())
+
+
+@pytest.mark.parametrize("shape", [(8,), (1, 8), (8, 1)])
+def test_map_ellipses_image_requires_a_two_dimensional_image(shape):
+    with pytest.raises(ValueError, match="Z must"):
+        map_ellipses_image(np.ones(shape))
+
+
+@pytest.mark.parametrize(
+    "density, match",
+    [
+        (np.full((2, 2), np.nan), "at least one finite value"),
+        (np.ones((2, 2)), "minZ must be less than maxZ"),
+    ],
+)
+def test_map_ellipses_rejects_images_without_a_contour_range(density, match):
+    coordinates = np.indices(density.shape)
+
+    with pytest.raises(ValueError, match=match):
+        map_ellipses(coordinates[0], coordinates[1], density)
 
 
 def test_measure_ellipse_selects_a_fitted_ellipse(ellipse_map):

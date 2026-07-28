@@ -12,6 +12,13 @@ Obtain the package from github. Install by running ``pip install .`` in the elli
 
 Notes
 --------
+For a two-dimensional NumPy image, ellipse mapping can infer both the pixel
+coordinates and contour levels::
+
+    from elliptical.trace import map_ellipses_image
+
+    ellipses = map_ellipses_image(image)
+
 For examples of the core API, take a look at ``test/test_basics.py``.
 
 License
