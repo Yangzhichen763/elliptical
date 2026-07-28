@@ -19,6 +19,9 @@ develop-eggs
 .installed.cfg
 distribute-*.tar.gz
 
+# test space
+sandbox/
+
 # Other
 .cache
 .tox

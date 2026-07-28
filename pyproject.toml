@@ -1,7 +1,57 @@
 [build-system]
-requires = ["setuptools",
-            "setuptools_scm",
-            "wheel",
-            "oldest-supported-numpy"]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
 
-build-backend = 'setuptools.build_meta'
+[project]
+name = "elliptical"
+dynamic = ["version"]
+description = "Put ellipses on images."
+readme = { file = "README.rst", content-type = "text/x-rst" }
+requires-python = ">=3.7"
+license = { file = "licenses/LICENSE.rst" }
+authors = [
+    { name = "Michael Petersen", email = "petersen.michael.s@gmail.com" },
+]
+dependencies = [
+    "matplotlib",
+    "numpy",
+    "scikit-image",
+]
+
+[project.urls]
+Homepage = "https://github.com/michael-petersen/elliptical"
+Repository = "https://github.com/michael-petersen/elliptical"
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.setuptools.dynamic]
+version = { attr = "elliptical.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+elliptical = ["data/*.dat"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+pythonpath = ["src"]
+
+[tool.coverage.run]
+omit = [
+    "src/elliptical/*setup_package*",
+    "test/*",
+    "src/elliptical/*/tests/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "except ImportError",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "def main\\(.*\\):",
+    "pragma: py{ignore_python_version}",
+    "def _ipython_key_completions_",
+]

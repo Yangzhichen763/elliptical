@@ -12,7 +12,7 @@ Obtain the package from github. Install by running ``pip install .`` in the elli
 
 Notes
 --------
-For a quickstart, take a look at ``elliptical/tests/run_basetests.py``.
+For examples of the core API, take a look at ``test/test_basics.py``.
 
 License
 --------
