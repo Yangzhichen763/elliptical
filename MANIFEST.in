@@ -9,7 +9,7 @@ include CHANGES.rst
 include setup.py
 
 # include stuff from [hypothetical] folders
-recursive-include elliptical *.pyx *.c *.pxd
+recursive-include src/elliptical *.pyx *.c *.pxd
 recursive-include docs *
 recursive-include licenses *
 recursive-include cextern *

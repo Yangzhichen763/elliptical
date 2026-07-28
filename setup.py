@@ -9,7 +9,7 @@ https://github.com/pypa/sampleproject
 # Always prefer setuptools over distutils
 # also use pip for installation
 # https://betterscientificsoftware.github.io/python-for-hpc/tutorials/python-pypi-packaging/
-from setuptools import setup, find_packages
+from setuptools import find_packages, setup
 import pathlib
 import os
 
@@ -33,4 +33,5 @@ setup(name='elliptical',
       version = '0.2.0',
       include_package_data=True,
       package_data = { "": ["*.txt","data/*.dat"]},
-      packages=['elliptical'])
+      package_dir={"": "src"},
+      packages=find_packages(where="src"))
