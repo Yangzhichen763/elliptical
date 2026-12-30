@@ -169,9 +169,10 @@ def map_fourier(X, Y, Z, rmin=None, rmax=None, numR=32, numPhi=120, max_m=6,
     if rmin is None:
         rmin = 0.0
     if rmax is None:
-        sky_dx = np.abs(X - xc)
-        sky_dy = np.abs(Y - yc)
-        rmax = float(min(np.nanmax(sky_dx), np.nanmax(sky_dy)))
+        rmax = float(min(
+            xc - np.nanmin(X), np.nanmax(X) - xc,
+            yc - np.nanmin(Y), np.nanmax(Y) - yc,
+        ))
 
     rmin = float(rmin)
     rmax = float(rmax)
@@ -208,9 +209,15 @@ def map_fourier(X, Y, Z, rmin=None, rmax=None, numR=32, numPhi=120, max_m=6,
     rel_amps = {m: np.full(numR, np.nan, dtype=float) for m in range(1, max_m + 1)}
     phases = {m: np.full(numR, np.nan, dtype=float) for m in range(1, max_m + 1)}
 
-    min_phi_samples = max(8, 2 * max_m + 2)
+    min_phi_samples = max(8, 2 * max_m + 1)
     cos_table = {m: np.cos(m * pcenters) for m in range(1, max_m + 1)}
     sin_table = {m: np.sin(m * pcenters) for m in range(1, max_m + 1)}
+
+    if not np.any(np.count_nonzero(populated, axis=1) >= min_phi_samples):
+        raise ValueError(
+            "No annulus has enough populated azimuthal bins; "
+            "reduce numR or adjust the radial range to include more pixels"
+        )
 
     for ir in range(numR):
         row = I_grid[ir]
@@ -362,12 +369,23 @@ class measureFourier(object):
         self.r_peak = float(r_c[peak_idx])
         self.threshold = 0.5 * (self.contrast_max - self.contrast_min) + self.contrast_min
 
+        peak_row = int(np.flatnonzero(valid_c)[peak_idx])
+        stop_row = peak_row + 1
+        while stop_row < len(self.r) and valid_c[stop_row]:
+            stop_row += 1
+        crossing_r = self.r[peak_row:stop_row]
+        crossing_c = self.contrast[peak_row:stop_row]
+
         if np.isclose(self.contrast_max, self.contrast_min):
             self.bar_length = np.nan
         else:
-            self.bar_length = _find_outer_crossing(r_c, c_v, peak_idx, self.threshold)
+            self.bar_length = _find_outer_crossing(
+                crossing_r, crossing_c, 0, self.threshold
+            )
 
-        self.ohta_bar_length = _find_outer_crossing(r_c, c_v, peak_idx, 2.0)
+        self.ohta_bar_length = _find_outer_crossing(
+            crossing_r, crossing_c, 0, 2.0
+        )
 
         valid_a2 = np.isfinite(self.r) & np.isfinite(self.A2_profile)
         if np.any(valid_a2):
